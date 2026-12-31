@@ -90,7 +90,7 @@ def fx2a(im,P,C,sky,t,sec,s):
     return vignette(bloom(DA(im,P,C,s,sec),.85,.3),.40)
 def fx2b(im,P,C,sky,t,sec,s): return vignette(bloom(DB(im,P,C,s,sec),.8,.45),.45)
 def fx2c(im,P,C,sky,t,sec,s):
-    n=world_noise(P,1.25); m=sstep(0,.10,ease((t-.10)/.74)*1.35-n-.55*np.clip(np.abs(P[:,:,0])/.55,0,1)*.5)[:,:,None]; im=base('s2c0',sec)*(1-m)+im*m; rim=m*(1-m)*4; im=im*(1-.22*rim)+rim*np.array([.02,.05,.13],np.float32); return vignette(bloom(DC(im,P,C,s,sec)))
+    n=world_noise(P,1.25); m=sstep(0,.10,ease((t-.10)/.74)*1.35-n-.55*np.clip(np.abs(P[:,:,0])/.55,0,1)*.5)[:,:,None]; wl=sstep(.20,.30,P[:,:,2])[:,:,None]; m=np.maximum(m,wl); im=base('s2c0',sec)*(1-m)+im*m; rim=m*(1-m)*4*(1-wl); im=im*(1-.22*rim)+rim*np.array([.02,.05,.13],np.float32); return vignette(bloom(DC(im,P,C,s,sec)))
 DA=Dust(200,((-.4,-1.2,.02),(1.2,1.2,.6)),size=.0016,col=(.80,.92,1.),gain=.45,drift=(.05,.02,.03)); DB=Dust(260,((-1.2,-1.4,.05),(1.2,.9,1.6)),size=.0030,gain=.4); DC=Dust(420,((-.5,-.2,.10),(.5,1.2,.9)),size=.0014)
 k=sys.argv[1]
 if k=='trowel':
