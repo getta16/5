@@ -28,7 +28,7 @@ def pots():
     lathe('av',ANVIL,64,M('clay'),(-.42,-.52,g(-.42,-.52)+.016),(.3,-.9,0),1.15); lathe('av',ANVIL,64,M('clay'),(-.24,-.66,g(-.24,-.66)+.014),(.0,.0,0),1.05)
     for x,y in((.05,-.62),(.10,-.655)): ball((x,y,g(x,y)+.010),.0175,M('shell'),(1.25,.85,.62))
     for _ in range(300): x,y=random.uniform(-1.2,1.2),random.uniform(-1,1.4); r=random.uniform(.003,.011); ball((x,y,g(x,y)+r*.2),r,M('clay') if random.random()<.6 else gm,(1,.8,.6),True)
-def cam_b(t): e=ease(t); return V((-.62+.62*e,-1.75+.12*e,.60-.05*e)),V((-.12+.22*e,.05,.13)),52
+def cam_b(t): e=ease(t); return V((-.46+.40*e,-1.72+.14*e,.62-.05*e)),V((-.10+.14*e,.05,.13)),52
 SH={'a':(cam_a,8.6,6,16),'b':(cam_b,4.6,4,18)}
 def fx_a(im,P,C,sky,t,sec,s): return vignette(bloom(DU(im,P,C,s,sec)))
 def fx_b(im,P,C,sky,t,sec,s):
@@ -37,5 +37,5 @@ k=sys.argv[1]; reset(5+(k=='b'))
 if k=='a':
     pit(); adult(skeleton()); tools(); crumbs(420,lambda x,y:abs(x)<.2 and y>HY-.68); grave_light(.75); light('SPOT',(.30,-.10,2.1),(-.25,HY-1.38,0),170,(1,.80,.56),.05,.36); light('AREA',(-.1,-1.4,1.5),(-.25,HY-1.4,0),5,(1,.72,.5),.7); setup(); DU=Dust(420,((-.6,-1.3,.08),(.5,.9,1.4)),size=.0014)
 else:
-    pots(); light('POINT',(-1.25,-.75,.42),(0,0,0),34,(1,.47,.16),.10); light('AREA',(1.6,1.8,1.7),(0,.2,.1),16,(.38,.55,1),1.2); light('AREA',(.5,-1.8,1.6),(0,0,0),3.5,(1,.6,.35),1.); world([(0,(.012,.012,.02))],.7); setup(exposure=.35); SP=Dust(130,((-1.4,-1.,.0),(1.2,1.,1.3)),size=.0017,col=(.22,.55,1.),gain=1.5,drift=(.05,.03,.30),seed=8)
-c,d,n,sp=SH[k]; main(Shot('s5'+k,c,d,n,sp,extra=(.27,.34,.47,.54) if k=='a' else ()),fx_a if k=='a' else fx_b)
+    pots(); light('POINT',(-1.25,-.75,.42),(0,0,0),34,(1,.47,.16),.10); light('AREA',(1.6,1.8,1.7),(0,.2,.1),16,(.38,.55,1),1.2); light('AREA',(.5,-1.8,1.6),(0,0,0),3.5,(1,.6,.35),1.); world([(0,(.012,.012,.02))],.7); setup(exposure=1.05); SP=Dust(130,((-1.4,-1.,.0),(1.2,1.,1.3)),size=.0017,col=(.22,.55,1.),gain=1.5,drift=(.05,.03,.30),seed=8)
+c,d,n,sp=SH[k]; main(Shot('s5'+k,c,d,n,sp,extra=(.27,.34,.47,.54) if k=='a' else (.165,.5,.835)),fx_a if k=='a' else fx_b)
