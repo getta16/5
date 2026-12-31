@@ -9,13 +9,14 @@ T=timeline(); TOTAL=round(T['total']*FPS); SPAN=[]   # (shot, start, end)
 for s in T['scenes']:
     k=(s['end']-s['start'])/sum(d for _,d in SHOTS[s['scene']]); t=s['start']
     for nm,d in SHOTS[s['scene']]: SPAN.append((nm,t,t+d*k)); t+=d*k
+if os.environ.get('KPD_END'): TOTAL=round([b for n_,_,b in SPAN if n_==os.environ['KPD_END']][0]*FPS)   # partial draft up to and including this shot
 XF={'s2a1':.25,'s2b':.30,'s2c1':.45,'s3a':.60,'s3b':.45,'s4a':.40,'s4b':.60,'s5a':.45,'s5b':.45,'s6':.45,'s7':.80,'s1end':1.7}
-SAY={'สองห้าสองแปด':'พ.ศ. 2528','หนึ่งแสนสองหมื่นเม็ด':'120,000 เม็ด','สามพันหกร้อยปี':'3,600 ปี','สองร้อยห้าสิบวัน':'250 วัน'}
+SAY={'สองห้าสองแปด':'พ.ศ. 2528','หนึ่งแสนสองหมื่นเม็ด':' 120,000 เม็ด','สามพันหกร้อยปี':' 3,600 ปี','สองร้อยห้าสิบวัน':' 250 วัน'}
 WHITE=(255,255,255); PEACH=(255,184,138)
 sm=lambda a,b,x:(lambda t:t*t*(3-2*t))(min(1,max(0,(x-a)/(b-a))))
 # shot, from, to (fractions of the shot), title (text or function of 0..1), subtitle, colour
 TITLES=[('s1',.02,1.,lambda u:f'{int(120000*min(1,sm(0,.36,u))):,}'+('+' if u>.36 else ''),'ลูกปัดเปลือกหอย ในหลุมศพเดียว',WHITE),
- ('s2a1',.03,.62,'มีนาคม 2528','โคกพนมดี อ.พนัสนิคม จ.ชลบุรี',WHITE),('s2b',.06,.97,lambda u:f'ลึกกว่า {max(.1,min(1,u*1.35)):.1f} เมตร' if u<.74 else 'ลึกกว่า 1 เมตร','ดินเทศสีแดง ใช้ในพิธีฝังศพ',PEACH),
+ ('s2a1',.03,.62,'มีนาคม 2528','โคกพนมดี อ.พนัสนิคม จ.ชลบุรี',WHITE),('s2b',.06,.97,lambda u:f'ลึก {max(.1,min(1,u*1.35)):.1f} เมตร' if u<.74 else 'ลึกกว่า 1 เมตร','ดินเทศสีแดง ใช้ในพิธีฝังศพ',PEACH),
  ('s3a',.06,1.,'3,600 ปีก่อน','หมู่บ้านริมปากแม่น้ำบางปะกง',WHITE),('s4a',.03,1.,lambda u:'1 เม็ด / นาที' if u<.36 else f'{max(1,round(250*sm(.36,.84,u)**1.35))} วัน','คิดเล่นๆ: นาทีละเม็ด วันละ 8 ชั่วโมง',WHITE),
  ('s4b',.10,.97,'ไกลหลายร้อย กม.','แหล่งเปลือกหอย ตามความเห็นผู้ขุดค้น',WHITE),('s5a',.42,.98,'หินดุ','เครื่องมือขึ้นรูปหม้อดินเผา',PEACH),('s5b',.08,1.,'ช่างปั้นหม้อ','ข้อสันนิษฐานของผู้ขุดค้น',WHITE),
  ('s6',.05,.46,'ห่างกัน 2 เมตร','อีกหลุมหนึ่ง ใหญ่พอสำหรับผู้ใหญ่',WHITE),('s6',.70,1.,'หินดุอันจิ๋ว','ข้างข้อเท้าขวาของเด็กวัยราวขวบครึ่ง',PEACH),('s7',.52,1.,'ช่างปั้น หรือ หมอผี?','คุณคิดว่าเธอคือใคร',WHITE),('s1end',.30,1.,'เจ้าแม่โคกพนมดี','ติดตาม ครูมายรักไอที',WHITE)]
@@ -84,5 +85,5 @@ if __name__=='__main__':
     if sys.argv[1]=='--still': cv2.imwrite(sys.argv[3],frame(round(float(sys.argv[2])*FPS)),[cv2.IMWRITE_JPEG_QUALITY,93]); sys.exit()
     cv2.setNumThreads(1); n=4; cut=[round(TOTAL*j/n) for j in range(n+1)]
     with ProcessPoolExecutor(n) as ex: ps=list(ex.map(part,[(cut[j],cut[j+1],f'{OUT}/part{j}.mp4') for j in range(n)]))
-    open(f'{OUT}/parts.txt','w').write(''.join(f"file '{p}'\n" for p in ps)); mix=f'{OUT}/mix.wav'; subprocess.check_call([sys.executable,f'{HERE}/audio.py',mix]+sys.argv[2:3])
-    subprocess.check_call(['ffmpeg','-y','-loglevel','error','-f','concat','-safe','0','-i',f'{OUT}/parts.txt','-i',mix,'-c:v','copy','-af','loudnorm=I=-14:TP=-1.5:LRA=9','-ar','48000','-c:a','aac','-b:a','192k','-shortest','-movflags','+faststart',sys.argv[1]]); print('built',sys.argv[1])
+    open(f'{OUT}/parts.txt','w').write(''.join(f"file '{p}'\n" for p in ps)); mix=f'{OUT}/mix.wav'; subprocess.check_call([sys.executable,f'{HERE}/audio.py',mix]+sys.argv[2:3]); fd=TOTAL/FPS
+    subprocess.check_call(['ffmpeg','-y','-loglevel','error','-f','concat','-safe','0','-i',f'{OUT}/parts.txt','-i',mix,'-c:v','copy','-af',f'afade=t=out:st={fd-1.2:.2f}:d=1.2,loudnorm=I=-14:TP=-1.5:LRA=9','-ar','48000','-c:a','aac','-b:a','192k','-t',f'{fd:.3f}','-movflags','+faststart',sys.argv[1]]); print('built',sys.argv[1])
