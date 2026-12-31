@@ -248,8 +248,8 @@ def read_exr(p,ch=3):
     row=8+ch*W*4; d=np.fromfile(p,np.uint8)[-H*row:].reshape(H,row)[:,8:]; a=np.frombuffer(d.tobytes(),np.float32).reshape(H,ch,W); return a[:,::-1].transpose(0,2,1)
 def ease(t): t=min(1,max(0,t)); return t*t*(3-2*t)
 class Shot:
-    def __init__(s,name,cam,dur,keys,spp=20,tol=.012): s.name,s.cam,s.dur,s.n,s.spp,s.tol=name,cam,dur,keys,spp,tol; s.dir=f'{OUT}/{name}'; os.makedirs(s.dir,exist_ok=True)
-    def kt(s): return [i/(s.n-1) for i in range(s.n)] if s.n>1 else [0.]
+    def __init__(s,name,cam,dur,keys,spp=20,tol=.012,extra=()): s.name,s.cam,s.dur,s.n,s.spp,s.tol,s.extra=name,cam,dur,keys,spp,tol,extra; s.dir=f'{OUT}/{name}'; os.makedirs(s.dir,exist_ok=True)
+    def kt(s): return ([i/(s.n-1) for i in range(s.n)] if s.n>1 else [0.])+list(s.extra)   # extra keys where the camera swings fast
     def render_keys(s,pct=100,only=None):
         sc=bpy.context.scene; sc.render.resolution_percentage=pct; sc.cycles.samples=s.spp; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'
         for i,t in enumerate(s.kt()):
@@ -280,9 +280,9 @@ class Shot:
             P,C,_=s.pos(s.cam(t)); s.K.append((t,im,P,C))
     def frame(s,t,jit=None):
         P,C,sky=s.pos(s.cam(t)); z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); acc=np.zeros((H,W,3),np.float32); ws=np.zeros((H,W),np.float32)+1e-9
-        gap=1/(max(1,s.n-1)); J=jit(P,z,sky) if jit is not None else None
+        gap=1/(max(1,s.n-1)); ks=sorted(k[0] for k in s.K); J=jit(P,z,sky) if jit is not None else None
         for kt,im,KP,(R,L,f) in s.K:
-            w=max(0,1-abs(t-kt)/gap)+(2e-3 if abs(t-kt)<2.1*gap else 1e-5)
+            lo=max((q for q in ks if q<kt),default=kt-gap); hi=min((q for q in ks if q>kt),default=kt+gap); w=max(0,min((t-lo)/(kt-lo),(hi-t)/(hi-kt)))+(2e-3 if abs(t-kt)<2.1*gap else 1e-5)
             q=(P-L.astype(np.float32))@R.astype(np.float32); zz=np.maximum(-q[:,:,2],1e-4); x=W/2+f*q[:,:,0]/zz-.5; y=H/2-f*q[:,:,1]/zz-.5
             x=x.astype(np.float32); y=y.astype(np.float32)
             if jit is not None: x,y=x+J[0],y+J[1]

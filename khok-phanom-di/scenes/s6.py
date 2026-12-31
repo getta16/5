@@ -34,4 +34,4 @@ light('SPOT',(-DX-1.15,1.75,2.7),(-DX,HY-.35,0),330,(1,.82,.60),.10,.62); light(
 light('AREA',(-1.5,-3,4.2),(-1.5,0,.5),60,(.45,.62,1),3.); world([(0,(.012,.016,.028))],.7); setup()
 DU=Dust(500,((-.5,-.8,.05),(.5,.9,1.6)),size=.0013)
 def fx(im,P,C,sky,t,sec,s): return vignette(bloom(DU(im,P,C,s,sec)))
-main(Shot('s6',cam,11.2,10,16),fx)
+main(Shot('s6',cam,11.2,10,16,extra=(.50,.61,.72,.83,.94)),fx)

@@ -38,4 +38,4 @@ if k=='a':
     pit(); adult(skeleton()); tools(); crumbs(420,lambda x,y:abs(x)<.2 and y>HY-.68); grave_light(.75); light('SPOT',(.30,-.10,2.1),(-.25,HY-1.38,0),170,(1,.80,.56),.05,.36); light('AREA',(-.1,-1.4,1.5),(-.25,HY-1.4,0),5,(1,.72,.5),.7); setup(); DU=Dust(420,((-.6,-1.3,.08),(.5,.9,1.4)),size=.0014)
 else:
     pots(); light('POINT',(-1.25,-.75,.42),(0,0,0),34,(1,.47,.16),.10); light('AREA',(1.6,1.8,1.7),(0,.2,.1),16,(.38,.55,1),1.2); light('AREA',(.5,-1.8,1.6),(0,0,0),3.5,(1,.6,.35),1.); world([(0,(.012,.012,.02))],.7); setup(exposure=.35); SP=Dust(130,((-1.4,-1.,.0),(1.2,1.,1.3)),size=.0017,col=(.22,.55,1.),gain=1.5,drift=(.05,.03,.30),seed=8)
-c,d,n,sp=SH[k]; main(Shot('s5'+k,c,d,n,sp),fx_a if k=='a' else fx_b)
+c,d,n,sp=SH[k]; main(Shot('s5'+k,c,d,n,sp,extra=(.27,.34,.47,.54) if k=='a' else ()),fx_a if k=='a' else fx_b)
