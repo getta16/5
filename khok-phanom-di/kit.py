@@ -247,8 +247,16 @@ def read_exr(p,ch=3):
     """uncompressed float32 scanline EXR with channels stored B,G,R"""
     row=8+ch*W*4; d=np.fromfile(p,np.uint8)[-H*row:].reshape(H,row)[:,8:]; a=np.frombuffer(d.tobytes(),np.float32).reshape(H,ch,W); return a[:,::-1].transpose(0,2,1)
 def ease(t): t=min(1,max(0,t)); return t*t*(3-2*t)
+FR=os.environ.get('KPD_FR','')   # optional sub-folder for frames, so a retimed pass never overwrites an earlier one
+def real_len(name,d):
+    """seconds the shot lasts in timing.json, or its native length when there is no recording yet"""
+    import timeline as tl
+    if not FR or not os.path.exists(f'{tl.HERE}/timing.json'): return d
+    n=next((n for n,L in tl.SHOTS.items() if name in[x for x,_ in L]),None)
+    if n is None: return d
+    s=next(x for x in tl.timeline()['scenes'] if x['scene']==n); return d*(s['end']-s['start'])/sum(x for _,x in tl.SHOTS[n])
 class Shot:
-    def __init__(s,name,cam,dur,keys,spp=20,tol=.012,extra=()): s.name,s.cam,s.dur,s.n,s.spp,s.tol,s.extra=name,cam,dur,keys,spp,tol,extra; s.dir=f'{OUT}/{name}'; os.makedirs(s.dir,exist_ok=True)
+    def __init__(s,name,cam,dur,keys,spp=20,tol=.012,extra=()): s.name,s.cam,s.dur,s.n,s.spp,s.tol,s.extra=name,cam,real_len({'s2a0':'s2a1','s2c0':'s2c1'}.get(name,name),dur),keys,spp,tol,extra; s.dir=f'{OUT}/{name}'; os.makedirs(f'{s.dir}/{FR}',exist_ok=True)
     def kt(s): return ([i/(s.n-1) for i in range(s.n)] if s.n>1 else [0.])+list(s.extra)   # extra keys where the camera swings fast
     def render_keys(s,pct=100,only=None):
         sc=bpy.context.scene; sc.render.resolution_percentage=pct; sc.cycles.samples=s.spp; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'
@@ -295,7 +303,7 @@ class Shot:
     def frames(s,fx=None,jit=None,rng=None):
         n=round(s.dur*FPS); s.pos_mode(); s.load_keys(); t0=time.time(); done=0
         for i in (rng or range(n)):
-            p=f'{s.dir}/f{i:04d}.jpg'
+            p=f'{s.dir}/{FR}f{i:04d}.jpg'
             if os.path.exists(p): continue
             t=i/max(1,n-1); im,P,C,sky=s.frame(t,(lambda P,z,sk,q=i/FPS:jit(P,z,sk,q)) if jit else None)
             if fx: im=fx(im,P,C,sky,t,i/FPS,s)
@@ -339,7 +347,7 @@ def world_noise(P,sc):
         g=np.random.RandomState(1); _nt=sum(cv2.resize(g.rand(n,n).astype(np.float32),(1024,1024),interpolation=cv2.INTER_CUBIC)*w for n,w in((8,.5),(24,.28),(80,.15),(240,.07)))
     return cv2.remap(_nt,((P[:,:,0]*sc+40)%1*1024).astype(np.float32),((P[:,:,1]*sc+40)%1*1024).astype(np.float32),cv2.INTER_LINEAR,borderMode=cv2.BORDER_WRAP)
 def sstep(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-def base(name,sec): return cv2.imread(f'{OUT}/{name}/f{round(sec*FPS):04d}.jpg').astype(np.float32)/255
+def base(name,sec): return cv2.imread(f'{OUT}/{name}/{FR}f{round(sec*FPS):04d}.jpg').astype(np.float32)/255
 # ---------- people ----------
 SKIN=((.20,.095,.050),(.30,.150,.085),5,.55,.10,60); HAIR=((.006,.005,.004),(.022,.016,.012),14,.45,.6,120); CLOTH=((.026,.024,.026),(.078,.066,.062),12,.95,.6,150); HEM=((.42,.33,.20),(.62,.51,.34),14,.95,.6,150)
 from mathutils.bvhtree import BVHTree

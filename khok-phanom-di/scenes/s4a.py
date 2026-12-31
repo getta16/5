@@ -1,6 +1,9 @@
 """4a: one bead a minute, then day after day until the frame is full. 2D assembly of the rendered bead sprites."""
 import os,sys,math,random,numpy as np,cv2
-W,H,FPS=1080,1920,24; OUT=os.environ.get('KPD_OUT','/tmp/claude-0/s/656857961296/scratchpad/work'); DUR=7.4; D=f'{OUT}/s4a'; os.makedirs(D,exist_ok=True)
+W,H,FPS=1080,1920,24; OUT=os.environ.get('KPD_OUT','/tmp/claude-0/s/656857961296/scratchpad/work'); DUR=7.4; FR=os.environ.get('KPD_FR',''); D=f'{OUT}/s4a/{FR}'; os.makedirs(D,exist_ok=True); sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import timeline as tl
+REAL=DUR
+if FR: q_=next(x for x in tl.timeline()['scenes'] if x['scene']==4); REAL=DUR*(q_['end']-q_['start'])/sum(d for _,d in tl.SHOTS[4])
 SP=[cv2.imread(f'{OUT}/bead{i}.png',cv2.IMREAD_UNCHANGED).astype(np.float32)/(65535 if cv2.imread(f'{OUT}/bead{i}.png',cv2.IMREAD_UNCHANGED).dtype==np.uint16 else 255) for i in range(7)]
 for s in SP: s[:,:,:3]*=s[:,:,3:]           # premultiply
 U=360/1.16; PITCH=.272; random.seed(4); R=np.random.RandomState(4)
@@ -22,8 +25,8 @@ yy,xx=np.mgrid[0:H,0:W].astype(np.float32); BG=np.exp(-(((xx-W*.42)/760)**2+((yy
 BK=np.zeros((H,W),np.float32)
 for x,y,r,a in bok: cv2.circle(BK,(int(x),int(y)),int(r),.10+.16*a,-1,cv2.LINE_AA)
 BK=cv2.GaussianBlur(BK,(0,0),9)[:,:,None]; V=(1-.45*np.clip(((xx/W-.5)**2*1.5+(yy/H-.5)**2*1.3)*2,0,1))[:,:,None]
-for i in range(round(DUR*FPS)):
-    t=i/FPS; s=scale(t); ss=2 if s<120 else 1; S=s*ss; ph=2*math.pi*(0.0+max(0,t-2.4)*1.25); day=.5+.5*math.cos(ph) if t>2.4 else 1.; day=1-(1-day)*.72*ease((t-2.4)/.4)*(1-ease((t-6.1)/.6))
+for i in range(round(REAL*FPS)):
+    t=i/FPS*DUR/REAL; s=scale(t); ss=2 if s<120 else 1; S=s*ss; ph=2*math.pi*(0.0+max(0,t-2.4)*1.25); day=.5+.5*math.cos(ph) if t>2.4 else 1.; day=1-(1-day)*.72*ease((t-2.4)/.4)*(1-ease((t-6.1)/.6))
     c1=np.array([.10,.20,.42],np.float32)*day+np.array([.20,.10,.05],np.float32)*(1-day); c0=np.array([.018,.035,.075],np.float32)*day+np.array([.045,.022,.012],np.float32)*(1-day); im=c0+(c1-c0)*BG; im=im+BK*c1*1.5
     L=np.zeros((H*ss,W*ss,4),np.float32); base=H*ss*(.86+.17*ease((t-2.5)/3)); k=S/U; P=[cv2.resize(q,None,fx=k,fy=k,interpolation=cv2.INTER_AREA) for q in SP]; ph_,pw=P[0].shape[:2]; tint=np.array([.90,.97,1.,1],np.float32)*(day)+np.array([.62,.44,.34,1.],np.float32)*(1-day); P=[p*tint for p in P]
     half=int(W/2/s)+2

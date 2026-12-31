@@ -1,7 +1,7 @@
 """2a: a straight line appears under the trowel. 2b: down through the layers to red earth. 2c: the red earth gives way to the body."""
 import sys,os; sys.path.insert(0,os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from kit import *
-from kit import _shoot
+from kit import _shoot,FR,real_len
 RW,RL=.52,1.5
 def trowel(m1,m2):
     bl=mesh('blade',[(0,0,0),(.055,.105,.006),(.030,.150,.012),(0,.160,.016),(-.030,.150,.012),(-.055,.105,.006),(0,.08,.010)],[(0,1,6),(1,2,6),(2,3,6),(3,4,6),(4,5,6),(5,0,6)]); o=link('blade',bl,m1,False)
@@ -84,7 +84,7 @@ def tpos(t):
 def front(t): return max(tpos(min(q/60*t,.40)).y for q in range(61))+ (6.0*ease((t-.40)/.34) if t>.40 else 0)
 def fx2a(im,P,C,sky,t,sec,s):
     n=world_noise(P,.9); m=sstep(-.03,.03,front(t)-1.05*np.abs(P[:,:,0]-RW)**1.25-P[:,:,1]+(n-.5)*.16)[:,:,None]; o=base('s2a0',sec); im=o*(1-m)+im*m
-    rim=(m*(1-m)*4)*.16; im=im*(1-rim); p=f'{OUT}/trowel/t{round(sec*FPS):04d}.png'
+    rim=(m*(1-m)*4)*.16; im=im*(1-rim); p=f'{OUT}/trowel/{FR}t{round(sec*FPS):04d}.png'
     if os.path.exists(p):
         q=cv2.imread(p,cv2.IMREAD_UNCHANGED).astype(np.float32)/255; al=q[:,:,3:]; h=tpos(t).z; sh=cv2.GaussianBlur(np.roll(np.roll(al[:,:,0],int(26+h*500),1),int(12+h*160),0),(0,0),9+h*90); im=im*(1-.55*sh[:,:,None]); im=im*(1-al)+q[:,:,:3]*al
     return vignette(bloom(DA(im,P,C,s,sec),.85,.3),.40)
@@ -95,9 +95,9 @@ DA=Dust(200,((-.4,-1.2,.02),(1.2,1.2,.6)),size=.0016,col=(.80,.92,1.),gain=.45,d
 k=sys.argv[1]
 if k=='trowel':
     reset(); m1=mat('steel',(.30,.29,.28),(.50,.49,.47),20,.32,.2,60); b=next(x for x in m1.node_tree.nodes if x.type=='BSDF_PRINCIPLED'); b.inputs['Metallic'].default_value=.85; trowel(m1,mat('wood',(.20,.08,.03),(.38,.18,.08),14,.5,.2,60)); g=group(list(col().objects),(0,0,0),(0,0,-.10),.88)
-    light_a(); setup(12,.0); sc=bpy.context.scene; sc.render.film_transparent=True; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; os.makedirs(f'{OUT}/trowel',exist_ok=True); n=round(SH['2a1'][1]*FPS); t0=time.time()
+    light_a(); setup(12,.0); sc=bpy.context.scene; sc.render.film_transparent=True; sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_mode='RGBA'; os.makedirs(f'{OUT}/trowel/{FR}',exist_ok=True); n=round(real_len('s2a1',SH['2a1'][1])*FPS); t0=time.time()
     for i in range(n):
-        t=i/(n-1); p=f'{OUT}/trowel/t{i:04d}.png'
+        t=i/(n-1); p=f'{OUT}/trowel/{FR}t{i:04d}.png'
         if t>.52: break
         if not os.path.exists(p): g.location=tpos(t); setcam(cam_a(t)); _shoot(p)
     print('trowel',i,round(time.time()-t0),'s'); sys.exit()

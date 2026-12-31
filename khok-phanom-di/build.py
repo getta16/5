@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw,ImageFont,ImageFilter
 from pythainlp.tokenize import word_tokenize
 from timeline import timeline,SHOTS,HERE
 W,H,FPS=1080,1920,24; OUT=os.environ.get('KPD_OUT','/tmp/claude-0/s/656857961296/scratchpad/work'); FD=os.environ.get('KPD_FONTS','/tmp/claude-0/s/656857961296/scratchpad/fonts')
-T=timeline(); TOTAL=round(T['total']*FPS); SPAN=[]   # (shot, start, end)
+FR=os.environ.get('KPD_FR',''); T=timeline(); TOTAL=round(T['total']*FPS); SPAN=[]   # (shot, start, end)
 for s in T['scenes']:
     k=(s['end']-s['start'])/sum(d for _,d in SHOTS[s['scene']]); t=s['start']
     for nm,d in SHOTS[s['scene']]: SPAN.append((nm,t,t+d*k)); t+=d*k
@@ -42,11 +42,11 @@ def layout(txt):
     return [(l,(W-d.textlength(l,font=f))/2,CL.findall(l)) for l in lines]
 @functools.lru_cache(12)
 def raw(nm,i): 
-    im=cv2.imread(f'{OUT}/{nm}/f{i:04d}.jpg'); 
+    im=cv2.imread(f'{OUT}/{nm}/{FR}f{i:04d}.jpg'); 
     if im is None: raise SystemExit(f'missing frame {nm} {i}')
     return im.astype(np.float32)/255
 @functools.lru_cache(None)
-def count(nm): return len([f for f in os.listdir(f'{OUT}/{nm}') if re.match(r'f\d+\.jpg',f)])
+def count(nm): return len([f for f in os.listdir(f'{OUT}/{nm}/{FR}') if re.match(r'f\d+\.jpg',f)])
 def pic(nm,u):
     n=count(nm); return raw(nm,round(min(1,max(0,u))*(n-1))).copy()
 def frame(i):

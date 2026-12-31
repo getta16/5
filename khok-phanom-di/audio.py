@@ -66,5 +66,6 @@ t,d=shot['s6']; add(FX,nz(d,60,380)*env(int(d*SR),1,1.5),t,.06)
 mx=rev(L,3.0,.34)+rev(FX,1.5,.14); fade=np.ones(N); n=int(2.2*SR); fade[-n:]=np.linspace(1,0,n)**1.4; mx*=fade[:,None]
 if len(sys.argv)>2:
     w=wave.open(sys.argv[2]); v=np.frombuffer(w.readframes(w.getnframes()),np.int16).astype(float)/32768; v=v.reshape(-1,w.getnchannels()).mean(1); assert w.getframerate()==SR,'voice must be 48 kHz'
-    v=np.pad(v,(0,max(0,N-len(v))))[:N]; e=np.sqrt(np.convolve(v**2,np.ones(4800)/4800,'same')); e=np.convolve(np.minimum(1,e/.05),np.hanning(9600)/np.hanning(9600).sum(),'same'); mx=mx*(1-.62*e)[:,None]+v[:,None]*1.0
+    v=np.pad(v,(0,max(0,N-len(v))))[:N]; e=np.sqrt(np.convolve(v**2,np.ones(4800)/4800,'same')); e=np.convolve(np.minimum(1,e/.05),np.hanning(9600)/np.hanning(9600).sum(),'same'); on=e>.6; mrms=np.sqrt((mx[on]**2).mean()); vr=np.sqrt((v[on]**2).mean()); mg=min(1.6,vr/10**(9/20)/mrms); mx=mx*mg   # music bed sits 9 dB under the voice before ducking
+    mx=mx*(1-.55*e)[:,None]; print('voice over music while speaking: %.1f dB'%(20*np.log10(vr/np.sqrt((mx[on]**2).mean())))); mx=mx+v[:,None]
 mx=np.tanh(mx/np.abs(mx).max()*1.25)*.86; o=wave.open(sys.argv[1],'wb'); o.setnchannels(2); o.setsampwidth(2); o.setframerate(SR); o.writeframes((mx*32767).astype(np.int16).tobytes()); print('audio',round(N/SR,2),'s')
