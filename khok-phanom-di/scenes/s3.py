@@ -17,7 +17,7 @@ if k=='a':
     def cam(t): e=ease(t); return V((-1.9+2.3*e,-3.8+4.6*e,3.1-.75*e)),V((.35,27,3.35)),40
     s=Shot('s3a',cam,6.2,5,14,tol=.02); smk=Smoke((-.2,26.4,ter(-.2,26.4)+.1),n=30,rise=.95,life=9,r0=.18,r1=1.5,a=.16,col=(.62,.68,.80)); 
     def fx(im,P,C,sky,t,sec,s):
-        z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=np.clip((np.minimum(z,240)-16)/300,0,.62)[:,:,None]; im=im*(1-h)+np.array([.50,.62,.86],np.float32)*h; return vignette(bloom(smk(im,P,C,s,sec),.70,.7,34),.38)
+        z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=(np.clip((np.minimum(z,240)-16)/300,0,.62)*np.where(sky,.12,1)).astype(np.float32)[:,:,None]; im=im*(1-h)+np.array([.50,.62,.86],np.float32)*h; return vignette(bloom(smk(im,P,C,s,sec),.70,.7,34),.38)
     main(s,fx,ripple)
 else:
     def ter(x,y): return .16-.145*max(0,y-.5)+.030*N(x,y,0,s=.8)+.010*N(x,y,2,s=4)
@@ -30,5 +30,5 @@ else:
     def cam(t): e=ease(t); return V((-.62+.80*e,-2.75+.95*e,1.42-.05*e)),V((.0,.10,1.06+.11*e)),46
     s=Shot('s3b',cam,6.4,5,16); gl=Glints(pts,rate=2.4,size=20)
     def fx(im,P,C,sky,t,sec,s):
-        z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=np.clip((np.minimum(z,260)-9)/230,0,.72)[:,:,None]; im=im*(1-h)+np.array([.88,.80,.68],np.float32)*h; return vignette(bloom(gl(im,P,C,s,sec),.80,.5),.30)
+        z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=(np.clip((np.minimum(z,260)-9)/230,0,.72)*np.where(sky,.15,1)).astype(np.float32)[:,:,None]; im=im*(1-h)+np.array([.88,.80,.68],np.float32)*h; return vignette(bloom(gl(im,P,C,s,sec),.80,.5),.30)
     main(s,fx,ripple)

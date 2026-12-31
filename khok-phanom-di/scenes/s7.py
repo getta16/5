@@ -17,7 +17,7 @@ def cam(t): e=ease(t); return V((.06+.10*e,-2.05-.55*e,1.02+.14*e)),V((.13,.35,.
 s=Shot('s7',cam,9.6,5,16)
 DU=Dust(170,((-1.6,-.9,.3),(1.6,3.,2.)),size=.0035,col=(.35,.65,1.),gain=.8,seed=12)
 def fx(im,P,C,sky,t,sec,s):
-    z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=np.clip((np.minimum(z,260)-7)/210,0,.66)[:,:,None]; im=im*(1-h)+np.array([.42,.66,.98],np.float32)*h
+    z=np.linalg.norm(P-C[1].astype(np.float32),axis=-1); h=(np.clip((np.minimum(z,260)-7)/210,0,.66)*np.where(sky,.20,1)).astype(np.float32)[:,:,None]; im=im*(1-h)+np.array([.42,.66,.98],np.float32)*h
     x,y,zz=s.project([C[1]+(SUN-V((0,0,.4)))*20],C); yy,xx=np.mgrid[0:H,0:W].astype(np.float32); d=np.sqrt((xx-x[0])**2+(yy-y[0])**2); g=np.exp(-(d/46)**2)*1.4*sky+np.exp(-d/260)*.50*np.where(sky,1,.45); im=im+g[:,:,None].astype(np.float32)*np.array([.42,.72,1.],np.float32)
     return vignette(bloom(DU(im,P,C,s,sec),.78,.5,30),.40)
 main(s,fx,ripple)
